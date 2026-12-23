@@ -22,6 +22,18 @@ export default {
     Object.assign(state, MOON_DEMO);
     setObserver(cityUnderMoon(state.date), true);
   },
+  /** The point in one line for each model. */
+  point(c, { percent }) {
+    const m = c.moon;
+    if (!m) return null;
+    const lits = m.cities.filter((x) => x.obs.el > 0).map((x) => x.litFlat);
+    if (!lits.length) return null;
+    const [low, high] = [Math.min(...lits), Math.max(...lits)];
+    return {
+      globe: [`Everyone sees <b>${percent(m.lit.globe)}</b> of it lit`, Math.abs(m.lit.globe - m.lit.measured) < 0.02],
+      flat: [`From ${percent(low)} to ${percent(high)} lit, depending on the city. Here, <b>${percent(m.lit.flat)}</b>`, Math.abs(low - m.lit.measured) < 0.05 && Math.abs(high - m.lit.measured) < 0.05],
+    };
+  },
   body(c, { state, km, percent, MOON_OFF }) {
     const m = c.moon;
     if (!m) return MOON_OFF;

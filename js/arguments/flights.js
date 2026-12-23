@@ -15,9 +15,23 @@ export default {
   check: "Look up the scheduled time of a southern non-stop flight, and divide each map's distance by it.",
   tool: 'sky',
   pair: 'outside',
+  show: { sun: false, observer: false, tuck: true },
   apply({ state, focusRoute, SUN_DEMO }) {
     Object.assign(state, SUN_DEMO, { route: { from: 'Sydney', to: 'Santiago' } });
     focusRoute();
+  },
+  /** The point in one line for each model. */
+  point(c, { km, kmh, SOUND_KMH }) {
+    const r = c.route;
+    if (!r) return null;
+    if (!r.hours) return { globe: [`<b>${km(r.globeKm)}</b> apart`], flat: [`<b>${km(r.flatKm)}</b> apart`] };
+    const line = (speed) => [
+      speed > SOUND_KMH
+        ? `The plane would have to fly at <b>${kmh(speed)}</b>, ${(speed / SOUND_KMH).toFixed(1)} times the speed of sound`
+        : `The plane flies at <b>${kmh(speed)}</b>, an ordinary airliner's speed`,
+      speed <= SOUND_KMH,
+    ];
+    return { globe: line(r.globeKmh), flat: line(r.flatKmh) };
   },
   body(c, { km, kmh, hoursMinutes, esc, SOUND_KMH }) {
     const r = c.route;
@@ -37,7 +51,8 @@ export default {
            can do that.`
         : '. Here the two maps nearly agree, because the route runs mostly north and south.'
     }</p>
-    <p class="try">Try: the other flights in the list on the right. The white line is the route really flown;
-    the amber line is the shortest path the flat map allows.</p>`;
+    <p class="try">Try: the other flights in the list below. On the flat map the thick line is the shortest path it
+    allows. It turns red where an airliner at its usual 900 km/h would be when the real flight has landed. The thin
+    white line is the route really flown.</p>`;
   },
 };

@@ -102,6 +102,7 @@ export default {
   check: 'Mark where Mars is among the stars once a week for the three months round its next opposition. It stops, backs up and sets off again on dates that were worked out years ahead.',
   tool: 'sky',
   pair: 'sky',
+  show: { drawing: true },
   controls: [
     { id: 'which', label: 'Opposition of Mars', value: 'next', options: LISTED, sets: true },
     { id: 'days', label: 'Days from opposition', value: 0, min: -SPAN_DAYS, max: SPAN_DAYS, step: 2, sets: true, show: (v) => (v === 0 ? 'the day itself' : `${Math.abs(v)} ${v < 0 ? 'before' : 'after'}`) },
@@ -220,6 +221,13 @@ export default {
       label(ctx, 'Mars', m[0], m[1] - 11, MARS, 'center', 600);
     }
     label(ctx, 'From above: the Earth overtakes Mars', w / 2, h - 7, INK.muted, 'center');
+  },
+  /** The point in one line for each model. */
+  point() {
+    return {
+      globe: ['The Earth <b>overtakes</b> Mars, so Mars seems to stop and go back: the loop in the drawing'],
+      flat: ['A light going round steadily <b>never turns back</b>'],
+    };
   },
   body(c, { state, deg, hoursMinutes }, own) {
     const path = pathOf(own.which);

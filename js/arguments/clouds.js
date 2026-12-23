@@ -111,6 +111,7 @@ export default {
   check: 'Watch the clouds for a quarter of an hour after sunset. They are lit from beneath, the low ones go dark first and the highest last. From a window seat at dusk, the cloud tops below you are in shade.',
   tool: 'sky',
   pair: 'sky',
+  show: { drawing: true },
   controls: [{ id: 'km', label: 'Height of the cloud', min: 0.5, max: 13, step: 0.5, value: 5, show: (v, { fmtH }) => fmtH(v * 1000) }],
   apply({ state, city, setObserver, sunEvents, SUN_DEMO }) {
     setObserver(city('London'), true);
@@ -262,6 +263,13 @@ export default {
     const flatHere = flatCloudLight(cloudKm, awayKm, sun);
     label(ctx, sun.bendSetKm && !flatHere.reaches ? 'its light has curved away' : `sun ${below(flatHere.el, deg)}`, w - 6, ph + gap + 9, INK.muted, 'right');
     label(ctx, `heights stretched ${Math.max(1, Math.round(sy / sx))} times`, w - 6, h - 9, INK.muted, 'right');
+  },
+  /** The point in one line for each model. */
+  point(c, { state }, own) {
+    const words = { top: 'the <b>top</b> of the cloud', under: 'the <b>underside</b> of the cloud, as people see at sunset', dark: '<b>neither side</b> of the cloud' };
+    const globe = globeCloudLight(own.km, c.globe.trueEl);
+    const flat = flatCloudLight(own.km, c.flat.groundKm, flatSun(state));
+    return { globe: [`Its light reaches ${words[globe.side]}`], flat: [`Its light reaches ${words[flat.side]}`] };
   },
   body(c, { state, deg, km, fmtH, fmtTime }, own) {
     const cloudKm = own.km;

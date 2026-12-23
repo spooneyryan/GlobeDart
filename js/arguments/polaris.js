@@ -16,10 +16,23 @@ export default {
   check: "Measure the height of Polaris with a protractor and a weighted string. It matches your latitude.",
   tool: 'sky',
   pair: 'outside',
+  show: { sun: false },
   apply({ state, city, setObserver, goToMidnight, STAR_DEMO }) {
     setObserver(city('London'), true);
     goToMidnight();
     Object.assign(state, STAR_DEMO, { star: 'Polaris' });
+  },
+  /** The point in one line for each model. */
+  point(c, { deg }) {
+    const s = c.stars;
+    if (!s) return null;
+    // The city that has the star furthest below its horizon.
+    const low = s.cities.reduce((a, b) => (b.obs.el < a.obs.el ? b : a));
+    if (low.obs.el > 0) return null;
+    return {
+      globe: [`From ${low.name}, ${s.name} is ${low.globe.el > 0 ? 'in view' : '<b>below the horizon</b>: nobody there can see it'}`, low.globe.el < 0],
+      flat: [`From ${low.name}, ${s.name} would be ${low.flat.el > 0 ? `<b>${deg(low.flat.el)}</b> up, in plain view` : 'below the horizon'}`, low.flat.el < 0],
+    };
   },
   body(c, { state, deg, km, REF_CITIES, STARS_OFF }) {
     if (!c.stars) return STARS_OFF;

@@ -8,6 +8,8 @@
 //   H = d × tan(e)
 // (`implied`, from impliedSunHeightKm in js/models.js, which has the sum for
 // bending light too). On a flat earth every city would get the same H.
+import { globePredict, skySeparation } from '../models.js';
+
 export default {
   id: 'angles',
   group: 'sun',
@@ -18,10 +20,23 @@ export default {
   check: "Measure a stick's shadow at an agreed moment with friends in other cities, and work out the sun's height from each.",
   tool: 'sky',
   pair: 'outside',
+  show: { observer: false },
   apply({ state, city, setObserver, isoDay, SUN_DEMO }) {
     setObserver(city('Cairo'), true);
     state.date = new Date(Date.parse(`${isoDay(state.date)}T11:00:00Z`));
     Object.assign(state, SUN_DEMO, { sightLines: true });
+  },
+  /** The point in one line for each model. */
+  point(c, { km }) {
+    const heights = c.cities.map((x) => x.implied).filter((h) => h !== null);
+    if (heights.length < 2) return null;
+    const [low, high] = [Math.min(...heights), Math.max(...heights)];
+    // The globe's own answer for each city against what is measured there: the furthest out, in degrees.
+    const wrong = Math.max(...c.cities.map((x) => skySeparation(x.obs, globePredict(c.sub, x.lat, x.lon))));
+    return {
+      globe: ['Every line points the <b>same way</b>: one sun, very far off', wrong < 1],
+      flat: [`The lines meet nowhere. The sun would have to be from <b>${km(low)}</b> to <b>${km(high)}</b> up at once`, high < 1.05 * low],
+    };
   },
   body(c, { km }) {
     // The heights the cities give. A city with the sun below its horizon gives none, and with bending light

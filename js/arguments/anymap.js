@@ -64,16 +64,20 @@ export default {
   check: 'Take four far-apart cities joined by non-stop flights. Draw three of them to scale on paper, then try to place the fourth so that all three of its distances are right.',
   tool: 'sky',
   pair: 'outside',
+  show: { sun: false, observer: false, tuck: true, drawing: true },
   controls: [
     {
       id: 'set',
       label: 'Four cities',
       value: 'north',
       options: Object.entries(SETS).map(([id, set]) => [id, set.cities.join(', ')]),
+      sets: true,
     },
   ],
-  apply({ state, focusRoute, SUN_DEMO }) {
-    Object.assign(state, SUN_DEMO, { route: { from: 'Tokyo', to: 'Los Angeles' } });
+  apply({ state, focusRoute, SUN_DEMO }, own) {
+    // The two maps show the sixth distance: the one a flat sheet cannot get right.
+    const [, , from, to] = SETS[own.set].cities;
+    Object.assign(state, SUN_DEMO, { route: { from, to } });
     focusRoute();
   },
   drawHeight: 250,
@@ -134,6 +138,16 @@ export default {
       label(ctx, `${names[3]}?`, X(D), Y(D) + (i === 0 ? -12 : 12), INK.flat);
     });
     label(ctx, `really ${km(real)} from ${names[2]} to ${names[3]}`, w - 8, h - 10, INK.real, 'right', 600);
+  },
+  /** The point in one line for each model. */
+  point(c, { city, km }, own) {
+    const { names, sheet, real } = work(own.set, city);
+    const least = Math.min(...sheet.cd.map((v) => Math.abs(v - real)));
+    const pair = `${names[2]} to ${names[3]}`;
+    return {
+      globe: [`All six distances fit together. ${pair} is <b>${km(real)}</b>`],
+      flat: [`Get the other five right on <em>any</em> flat map, and ${pair} is wrong by <b>${km(least)}</b> or more`],
+    };
   },
   body(c, { city, km }, own) {
     const { names, places, sides, sheet, real, spread } = work(own.set, city);

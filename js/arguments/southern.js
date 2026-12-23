@@ -20,6 +20,14 @@ export default {
     goToMidnight();
     Object.assign(state, STAR_DEMO, { star: 'Sigma Octantis' });
   },
+  /** The point in one line for each model. */
+  point(c, { bearing }) {
+    if (!c.stars) return null;
+    const three = ['Sydney', 'Cape Town', 'Santiago'].map((name) => c.stars.cities.find((x) => x.name === name));
+    const list = (key) => three.map((x) => `${x.name} <b>${bearing(x[key].az)}</b>`).join(', ');
+    const near = (key) => three.every((x) => Math.abs(((x[key].az - x.obs.az + 540) % 360) - 180) < 5);
+    return { globe: [`Look for it from ${list('globe')}`, near('globe')], flat: [`Look for it from ${list('flat')}`, near('flat')] };
+  },
   body(c, { bearing, STARS_OFF }) {
     if (!c.stars) return STARS_OFF;
     const rows = ['Sydney', 'Cape Town', 'Santiago']

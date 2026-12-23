@@ -138,6 +138,7 @@ export default {
   check: 'Take a tide table for any port, and the times the moon is due south there. High water comes about 50 minutes later each day, as the moon does, and the biggest tides come a day or two after every new moon and every full moon.',
   tool: 'sky',
   pair: 'outside',
+  show: { drawing: true },
   apply({ state, MOON_DEMO }) {
     Object.assign(state, MOON_DEMO);
   },
@@ -215,6 +216,13 @@ export default {
         ctx.fill();
       }
     }
+  },
+  /** The point in one line for each model. */
+  point() {
+    return {
+      globe: ['The moon stretches the sea on <b>both sides</b> of the Earth: <b>two</b> high waters a day on the equator'],
+      flat: ['The moon pulls from <b>one side</b>, above: <b>one</b> high water a day'],
+    };
   },
   body(c, { state, km, hoursMinutes, percent }) {
     if (!c.moon) return '<p>Turn on "Show the moon" in the panel on the left to carry on with this demonstration.</p>';

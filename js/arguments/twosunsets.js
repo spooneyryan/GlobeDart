@@ -25,6 +25,16 @@ export default {
     Object.assign(state, { sunsetLowM: 0.2, sunsetHighM: 1.7, sunsetSeconds: null });
     state.targetKm = nearKm() * 3;
   },
+  /** The point in one line for each model. */
+  point(hz, { state }) {
+    const rate = sunSinkDegPerHour(state.lat, subsolarPoint(state.date).lat);
+    if (rate === null) return null;
+    const wait = secondSunsetSeconds(state.sunsetLowM, state.sunsetHighM, state.lat, subsolarPoint(state.date).lat, hz.k);
+    return {
+      globe: [`Stand up as the sun goes, and it sets again <b>${Math.round(wait)} seconds</b> later`],
+      flat: ['Standing up changes <b>nothing</b>'],
+    };
+  },
   body(hz, { state, deg, fmtH, fmtTime }) {
     const sunLat = subsolarPoint(state.date).lat;
     const rate = sunSinkDegPerHour(state.lat, sunLat);

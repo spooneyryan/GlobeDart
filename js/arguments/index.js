@@ -10,7 +10,17 @@
 //   check   what anyone can go and look at for themselves
 //   tool    which tool it uses: 'sky', 'horizon' or 'flight'
 //   pair    which pair of views a phone shows first: 'outside' or 'sky'
+//   show    optional: what it opens with, so that nothing gets in the way of its point:
+//             views     which views: its `pair` alone unless this says 'outside', 'sky' or 'both'
+//             sun       false to leave the sun, and day and night, off the globe and the flat map
+//             observer  false to leave the observer off them
+//             drawing   true to show its own drawing large, in place of the views, where that makes the point better
+//             tuck      true to tuck the settings away and give the views their room
 //   apply(app, own)        sets the scene by changing app.state
+//   point(data, app, own)  optional: the point in one line for each model, shown large above the views, as
+//                          { globe: [words, fits], flat: [words, fits] }. `fits` is whether that model agrees with
+//                          what is measured, worked out from the numbers; left out where nothing is measured
+//   parallel(own)          optional: a latitude to draw once round both maps, with its length on each
 //   body(data, app, own)   the explanation as HTML, rebuilt from the live numbers
 //   controls          optional: sliders and lists of its own, described in controls.js.
 //                     Their values are the `own` handed to apply and body

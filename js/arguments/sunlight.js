@@ -101,6 +101,7 @@ export default {
   check: 'NOAA publishes these readings, minute by minute, for anyone to download. Or use "Find live cameras near this place" in the settings to look at the far north and the far south on the same day.',
   tool: 'sky',
   pair: 'outside',
+  show: { drawing: true },
   controls: [
     { id: 'station', label: 'Station', value: 'spo', options: SUNLIGHT_STATIONS.map((s) => [s.id, s.name]), sets: true },
     { id: 'day', label: 'Day', value: 'dec', options: SUNLIGHT_DAYS.map((d) => [d.id, day(`${d.date}T12:00:00Z`)]), sets: true },
@@ -178,6 +179,12 @@ export default {
     }
     const now = state.date.getTime();
     if (now >= from && now <= from + 24 * HOUR_MS) line(ctx, [[X(now), top - 6], [X(now), bottom + 74]], 'rgba(230, 237, 245, 0.4)', 1, [3, 3]);
+  },
+  /** The point in one line for each model. */
+  point(c, { state }, own) {
+    const here = allStations(own.day, state).find((s) => s.station.id === own.station);
+    const line = (h) => `Light for <b>${hoursMinutes(h)}</b>. The instrument saw <b class="m">${hoursMinutes(here.measured)}</b>`;
+    return { globe: [line(here.globe), here.globeWrong < 1], flat: [line(here.flat), here.flatWrong < 1] };
   },
   body(c, { state, km }, own) {
     const all = allStations(own.day, state);

@@ -18,6 +18,7 @@ export const COLORS = {
   terminator: 0xff7847, // the real edge between day and night
   star: 0xf4f7ff,
   route: 0xf2f6fa, // the real route between two places
+  short: 0xff5d6c, // the part of a route an airliner has no time for
 };
 
 // ---------- small sums used by more than one view ----------
@@ -315,6 +316,107 @@ export class DynamicSegments {
     const geo = this.object.geometry;
     geo.attributes.position.needsUpdate = true;
     geo.setDrawRange(0, this.count * 2);
+  }
+}
+
+/**
+ * The same as DynamicSegments, but `width` CSS pixels wide. The graphics card
+ * draws a plain line one pixel wide whatever it is asked for, so each stretch
+ * here is a thin strip that is turned to face the viewer: its two ends are put
+ * on the screen, and its corners moved half the width to either side of the
+ * line between them.
+ *
+ * A strip that wide would sink into the ground it runs over, so it is drawn a
+ * little nearer the eye than it is: 0.15% nearer for each pixel of its width.
+ * Coming straight toward the eye, that moves nothing on the screen.
+ */
+export class ThickSegments {
+  constructor(maxSegments, color, width = 4, opacity = 1) {
+    this.max = maxSegments;
+    this.width = width;
+    this.count = 0;
+    // Four corners to a stretch. Each knows its own end, the other end, and which side of the line it is on.
+    this.here = new Float32Array(maxSegments * 12);
+    this.there = new Float32Array(maxSegments * 12);
+    const side = new Float32Array(maxSegments * 4);
+    const index = [];
+    for (let i = 0; i < maxSegments; i++) {
+      // The line runs the other way as seen from its far end, so the sides change over there.
+      side.set([1, -1, -1, 1], i * 4);
+      const v = i * 4;
+      index.push(v, v + 1, v + 2, v + 2, v + 1, v + 3);
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(this.here, 3));
+    geo.setAttribute('there', new THREE.BufferAttribute(this.there, 3));
+    geo.setAttribute('side', new THREE.BufferAttribute(side, 1));
+    geo.setIndex(index);
+    const uniforms = {
+      uColor: { value: new THREE.Color(color) },
+      uOpacity: { value: opacity },
+      uWidth: { value: width }, // in the canvas's own pixels, set as it is drawn
+      uScreen: { value: new THREE.Vector2(1, 1) },
+      uPull: { value: 1 - 0.0015 * width },
+    };
+    const mat = new THREE.ShaderMaterial({
+      uniforms,
+      transparent: opacity < 1,
+      side: THREE.DoubleSide,
+      vertexShader: `
+        attribute vec3 there;
+        attribute float side;
+        uniform float uWidth;
+        uniform vec2 uScreen;
+        uniform float uPull;
+        void main() {
+          vec4 a = modelViewMatrix * vec4(position, 1.0);
+          vec4 b = modelViewMatrix * vec4(there, 1.0);
+          // An end that is behind the eye is brought along the line to just in front of it.
+          float near = -0.06;
+          if (a.z > near && b.z < near) a = mix(a, b, (a.z - near) / (a.z - b.z));
+          else if (b.z > near && a.z < near) b = mix(b, a, (b.z - near) / (b.z - a.z));
+          vec4 p = projectionMatrix * vec4(a.xyz * uPull, 1.0);
+          vec4 q = projectionMatrix * vec4(b.xyz * uPull, 1.0);
+          vec2 along = (q.xy / q.w - p.xy / p.w) * uScreen;
+          float size = length(along);
+          along = size > 0.0001 ? along / size : vec2(1.0, 0.0);
+          // Out to the side, and a quarter of the width past the end so that neighbours meet at a bend.
+          vec2 out2 = vec2(-along.y, along.x) * side * 0.5 - along * 0.25;
+          p.xy += out2 * uWidth * 2.0 / uScreen * p.w;
+          gl_Position = p;
+        }`,
+      fragmentShader: `
+        uniform vec3 uColor;
+        uniform float uOpacity;
+        void main() {
+          gl_FragColor = vec4(uColor, uOpacity);
+          #include <colorspace_fragment>
+        }`,
+    });
+    this.object = new THREE.Mesh(geo, mat);
+    this.object.frustumCulled = false;
+    this.object.onBeforeRender = (renderer) => {
+      renderer.getDrawingBufferSize(uniforms.uScreen.value);
+      uniforms.uWidth.value = this.width * renderer.getPixelRatio();
+    };
+  }
+
+  begin() {
+    this.count = 0;
+  }
+
+  add(a, b) {
+    if (this.count >= this.max) return;
+    this.here.set([...a, ...a, ...b, ...b], this.count * 12);
+    this.there.set([...b, ...b, ...a, ...a], this.count * 12);
+    this.count++;
+  }
+
+  end() {
+    const geo = this.object.geometry;
+    geo.attributes.position.needsUpdate = true;
+    geo.attributes.there.needsUpdate = true;
+    geo.setDrawRange(0, this.count * 6);
   }
 }
 

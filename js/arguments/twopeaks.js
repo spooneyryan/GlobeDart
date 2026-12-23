@@ -136,6 +136,7 @@ export default {
   check: 'From a hill with both summits in view, photograph them together and note where you stood. The side-to-side gap between the summits gives the scale of the photo, so you can measure how far one stands above the other.',
   tool: 'horizon',
   pair: 'sky',
+  show: { drawing: true },
   controls: [
     { id: 'back', label: 'Where you stand', min: 0, max: MAX_BACK_KM, step: 5, value: 0, sets: true, show: (v, { fmtD }) => (v ? `${fmtD(v)} south-west` : `at ${START.name}`) },
     { id: 'eye', label: 'Height of your eye above the sea', min: 2, max: 12000, scale: 'log', value: START_EYE_M, sets: true, show: (v, { fmtH }) => fmtH(v) },
@@ -265,6 +266,12 @@ export default {
     panel(ph + gap, false);
     const stretch = sy / sx;
     label(ctx, `heights stretched ${stretch.toFixed(1)} times in both`, 6, h - 9, INK.muted);
+  },
+  /** The point in one line for each model. */
+  point(hz, { deg }, own) {
+    const v = viewFrom(own.back, hz.eyeM ?? own.eye, hz.k ?? K_STANDARD);
+    const line = (gap, near, far) => `Seen from there, <b>${verdict(gap, near, far, deg)}</b>`;
+    return { globe: [line(v.globeGap, v.near.hidden, v.far.hidden)], flat: [line(v.flatGap, false, false)] };
   },
   body(hz, { deg, fmtH, fmtD }, own) {
     const eyeM = hz.eyeM ?? own.eye;

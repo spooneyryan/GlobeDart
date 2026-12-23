@@ -156,6 +156,7 @@ export default {
   check: 'Look at Venus through a small telescope, or binoculars held steady, every few weeks while it is the evening star. The disc grows and the lit part thins to a crescent, as Galileo saw in 1610.',
   tool: 'sky',
   pair: 'sky',
+  show: { drawing: true },
   controls: [
     { id: 'which', label: 'Venus between us and the sun', value: 'next', options: LISTED, sets: true },
     { id: 'days', label: 'Days from then', value: -70, min: -290, max: 290, step: 5, sets: true, show: (v) => (v === 0 ? 'the day itself' : `${Math.abs(v)} ${v < 0 ? 'before' : 'after'}`) },
@@ -213,6 +214,14 @@ export default {
       line(ctx, [[x, 16], [x, under - 9]], 'rgba(230, 237, 245, 0.35)', 1, [3, 3]);
       label(ctx, 'now', x, under + 14, INK.text, 'center', 600, 11);
     }
+  },
+  /** The point in one line for each model. */
+  point(c, { state, percent }) {
+    const t = state.date.getTime();
+    const { seen, sum } = both(t);
+    const flat = flatVenus(t, state, flatRealKm(state));
+    const line = (v) => `<b>${percent(v.lit)}</b> of Venus is lit. Measured: <b class="m">${percent(seen.lit)}</b>`;
+    return { globe: [line(sum), Math.abs(sum.lit - seen.lit) < 0.05], flat: [line(flat), Math.abs(flat.lit - seen.lit) < 0.05] };
   },
   body(c, { state, km, percent }, own) {
     const cycle = cycleOf(own.which);

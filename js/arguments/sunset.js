@@ -22,6 +22,14 @@ export default {
     if (ev.set) state.date = new Date(ev.set.getTime() - 150000);
     Object.assign(state, SUN_DEMO);
   },
+  /** The point in one line for each model. */
+  point(c, { deg }) {
+    const up = (el) => (el > 0 ? `<b>${deg(el)}</b> above the horizon` : `<b>${deg(-el)}</b> below the horizon`);
+    return {
+      globe: [`The sun is ${up(c.globe.el)}: ${Math.abs(c.globe.el) < 0.6 ? 'setting, as it is seen to' : 'where it is measured'}`, Math.abs(c.globe.el - c.obs.el) < 0.5],
+      flat: [`The sun is ${c.flat.el > 0 ? 'still ' : ''}${up(c.flat.el)}`, Math.abs(c.flat.el - c.obs.el) < 0.5],
+    };
+  },
   body(c, { state, deg, km }) {
     // The height at which this model's light gives out: the sun seen from the edge of the patch it lights.
     // With H the flat sun's height and the reach of its light as the distance over the map, in degrees:

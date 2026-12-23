@@ -20,6 +20,7 @@ import {
   lineSegments,
   cityDots,
   DynamicSegments,
+  ThickSegments,
   PointCloud,
   makeGlowSprite,
   add3,
@@ -80,11 +81,11 @@ export class GlobeView extends View3D {
     this.scene.add(this.subsolarDot);
 
     // An eclipse of the sun: the track of the middle of the moon's shadow, where it is now, and the published place.
-    this.shadowTrack = new DynamicSegments(170, COLORS.globe, 1);
+    this.shadowTrack = new ThickSegments(170, COLORS.globe, 3);
     this.scene.add(this.shadowTrack.object);
-    this.shadowRing = new DynamicSegments(40, 0xffffff, 1);
+    this.shadowRing = new ThickSegments(40, 0xffffff, 2.5);
     this.scene.add(this.shadowRing.object);
-    this.publishedRing = new DynamicSegments(40, COLORS.measured, 1);
+    this.publishedRing = new ThickSegments(40, COLORS.measured, 2.5);
     this.scene.add(this.publishedRing.object);
 
     // The observer, and the direction they measure the sun (or the chosen star) in.
@@ -93,13 +94,13 @@ export class GlobeView extends View3D {
       new THREE.MeshBasicMaterial({ color: COLORS.observer }),
     );
     this.scene.add(this.observerDot);
-    this.observerLine = new DynamicSegments(1, COLORS.measured, 1);
+    this.observerLine = new ThickSegments(1, COLORS.measured, 3);
     this.scene.add(this.observerLine.object);
 
     // The same from each of the cities.
     this.cityDots = cityDots(cities, onSphere);
     this.scene.add(this.cityDots);
-    this.sightLines = new DynamicSegments(cities.length, COLORS.measured, 0.85);
+    this.sightLines = new ThickSegments(cities.length, COLORS.measured, 2.5);
     this.scene.add(this.sightLines.object);
     // Sight lines from the user's own measurements taken around the moment on show.
     this.ownLines = new DynamicSegments(40, COLORS.own, 1);
@@ -109,8 +110,13 @@ export class GlobeView extends View3D {
     this.starCloud = new PointCloud(120, COLORS.star, { depthTest: true });
     this.starCloud.object.visible = false;
     this.scene.add(this.starCloud.object);
-    this.routeLine = new DynamicSegments(96, COLORS.route, 1);
+    this.routeLine = new ThickSegments(96, COLORS.globe, 6);
     this.scene.add(this.routeLine.object);
+    this.routeEnds = new PointCloud(2, COLORS.route, { depthTest: true });
+    this.scene.add(this.routeEnds.object);
+    // Once round the Earth at one latitude, for the demonstration that asks how far that is.
+    this.parallel = new ThickSegments(180, COLORS.globe, 6);
+    this.scene.add(this.parallel.object);
 
     // Labels. One on the far side of the ball is hidden. A point P is on the near side when the camera, at C,
     // is on the outer side of the flat sheet that touches the ball there:  P · C > P · P.
@@ -121,6 +127,8 @@ export class GlobeView extends View3D {
       item.visible = false;
       return item;
     });
+    this.parallelLabel = this.labels.add('', 'route distance');
+    this.parallelLabel.test = facing(this.parallelLabel.pos);
     this.sunLabel = this.labels.add('', 'sun');
     this.shadowLabel = this.labels.add('', 'shadow');
     this.shadowLabel.test = facing(this.shadowLabel.pos);
@@ -246,10 +254,12 @@ export class GlobeView extends View3D {
 
     // A route between two places: the shortest way over the surface, with its length.
     this.routeLine.begin();
+    this.routeEnds.begin();
     for (const label of this.routeLabels) label.visible = !!c.route;
     if (c.route) {
       const pts = c.route.path.map((p) => scale3(globeVec(p.lat, p.lon), ROUTE));
       for (let k = 1; k < pts.length; k++) this.routeLine.add(pts[k - 1], pts[k]);
+      for (const end of [pts[0], pts[pts.length - 1]]) this.routeEnds.add(end, 13);
       const [a, b, mid] = this.routeLabels;
       a.pos.fromArray(pts[0]);
       a.el.textContent = c.route.a.name;
@@ -259,6 +269,18 @@ export class GlobeView extends View3D {
       mid.el.textContent = kmText(c.route.globeKm);
     }
     this.routeLine.end();
+    this.routeEnds.end(1);
+
+    // Once round at one latitude. The label goes on the side that faces the viewer.
+    this.parallel.begin();
+    this.parallelLabel.visible = !!c.parallel;
+    if (c.parallel) {
+      const at = (i) => scale3(globeVec(c.parallel.lat, i * 2), ROUTE);
+      for (let i = 0; i < 180; i++) this.parallel.add(at(i), at(i + 1));
+      this.parallelLabel.pos.fromArray(scale3(globeVec(c.parallel.lat, Math.atan2(-this.camera.position.z, this.camera.position.x) / DEG), ROUTE));
+      this.parallelLabel.el.textContent = `${kmText(c.parallel.globeKm)} once round`;
+    }
+    this.parallel.end();
     this.dirty = true;
   }
 
@@ -276,12 +298,12 @@ export class GlobeView extends View3D {
     this.controls.update();
   }
 
-  /** Swing the camera round so the given place faces the viewer. */
-  focus(lat, lon) {
+  /** Swing the camera round so the given place faces the viewer, or with `straight` so that it is in the very middle. */
+  focus(lat, lon, { straight = false } = {}) {
     const dist = this.camera.position.length();
     // The camera looks from 18° west of the place, at a latitude kept well short of the poles so that north stays up.
-    const tilt = Math.max(-55, Math.min(55, lat * 0.6 + 12));
-    this.camera.position.fromArray(scale3(globeVec(tilt, lon - 18), dist));
+    const tilt = straight ? Math.max(-80, Math.min(80, lat)) : Math.max(-55, Math.min(55, lat * 0.6 + 12));
+    this.camera.position.fromArray(scale3(globeVec(tilt, straight ? lon : lon - 18), dist));
     this.controls.update();
     this.dirty = true;
   }

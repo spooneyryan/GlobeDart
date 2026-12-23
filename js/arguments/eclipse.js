@@ -22,6 +22,16 @@ export default {
     Object.assign(state, MOON_DEMO);
     setObserver(cityUnderMoon(state.date), true);
   },
+  /** The point in one line for each model. */
+  point(c, { deg }) {
+    const s = c.moon?.shadow;
+    if (!s) return null;
+    const dark = c.moon.published !== 'none';
+    return {
+      globe: [s.kind === 'none' ? 'The moon is outside the Earth\'s shadow' : `The <b>Earth's shadow</b> covers ${s.kind === 'total' ? 'the whole moon' : 'part of the moon'}`, dark === (s.kind !== 'none')],
+      flat: ['The Earth is <b>never between</b> the sun and the moon, so nothing darkens it', !dark],
+    };
+  },
   body(c, { state, deg, km, MOON_OFF }) {
     const m = c.moon;
     if (!m) return MOON_OFF;

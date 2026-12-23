@@ -22,6 +22,13 @@ export default {
     Object.assign(state, { speedKmh: 900, altitudeM: 11000, flightMinutes: 10, flying: true });
   },
   // In the text: a clock's minute hand turns 6° a minute, so it turns 6 ÷ rate times faster than the nose comes down.
+  /** The point in one line for each model. */
+  point(fl, { fmtAngle }) {
+    return {
+      globe: [`The nose comes down <b>${fmtAngle(fl.rateDegPerMin)}</b> a minute by itself. Nobody feels it`],
+      flat: ['The nose never moves. It feels <b>just the same</b>'],
+    };
+  },
   body: (fl, { fmtSpeed, fmtH, fmtAngle, fmtTime }) => `
     <p>An airliner at ${fmtSpeed(fl.speedKmh)} holds its height above a globe by going round it, once every
     <b class="g">${fmtTime(fl.hoursRound * 60)}</b>. Its nose comes down at the same rate:
@@ -34,8 +41,8 @@ export default {
     <b class="g">${fmtH(fl.climbM)}</b> higher after ${fmtTime(fl.minutes)}, and still climbing.</p>
     <p>So the cockpit feels the same on both models, and this argument cannot tell them apart. An instrument that
     senses turning against the stars can: see the table.</p>
-    <p class="try">Try: the speed and the length of the stretch. The bottom drawings are to true scale, which is
-    why the curve is so hard to see.</p>`,
+    <p class="try">Try: press "Show everything" for two more drawings, to true scale. They show why the curve is so
+    hard to see. Then change the speed and the length of the stretch.</p>`,
   checks({ check, near }) {
     check('pilots argument: at 900 km/h the nose comes down about 0.13 degrees a minute', near(pitchRateDegPerMin(900), 0.135, 0.001));
     check('pilots argument: once round takes about 44.5 hours', near(hoursRound(900), 44.5, 0.1));

@@ -1413,8 +1413,34 @@ code {
   display: none;
 }
 
-.has-route .route-only {
+.has-route .route-only,
+.has-reach .reach-only {
   display: inline;
+}
+
+.reach-only {
+  display: none;
+}
+
+.sw.globe {
+  background: var(--globe);
+}
+
+.sw.short {
+  background: #ff5d6c;
+}
+
+/* The names in the corner of a view of only what is drawn in it. With no sun, stars or moon on show there is
+   nothing to sight. A legend with nothing left to say is not drawn at all. */
+.no-sun .sunlit,
+.no-observer .sighted,
+.no-sun > .view:not(.sky) > .view-title small,
+.no-sun:not(.has-stars, .has-moon) .sighted {
+  display: none;
+}
+
+.no-sun:not(.has-stars, .has-moon, .has-route, .has-own) > .view > .legend {
+  display: none;
 }
 
 .label.star {
@@ -1426,12 +1452,12 @@ code {
 .label.route {
   color: #f2f6fa;
   font-weight: 600;
-  font-size: 12px;
-  transform: translate(8px, -50%);
+  font-size: 15px;
+  transform: translate(-50%, 60%);
 }
 
 .label.route.distance {
-  transform: translate(-50%, -160%);
+  transform: translate(-50%, -150%);
   background: rgba(8, 13, 20, 0.7);
   padding: 3px 6px;
   border-radius: 5px;
@@ -1901,6 +1927,145 @@ h4.flat {
 
 .view.span {
   grid-column: 1 / -1;
+}
+
+/* With only one pair of views on show there is nothing to choose between. */
+#views[data-one-pair] #view-tabs {
+  display: none !important;
+}
+
+/* The point of the demonstration on show, one line for each model, each over its own view. */
+#demo-point {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 8px;
+}
+
+#demo-point[hidden] {
+  display: none;
+}
+
+#demo-point p {
+  margin: 0;
+  padding: 7px 12px 9px;
+  border-left: 4px solid var(--globe);
+  border-radius: 6px;
+  background: var(--panel-2);
+  font-size: 17px;
+  line-height: 1.35;
+  text-wrap: pretty;
+}
+
+#demo-point p.flat {
+  border-left-color: var(--flat);
+}
+
+#demo-point b {
+  color: var(--globe);
+}
+
+#demo-point .flat b {
+  color: var(--flat);
+}
+
+#demo-point p b.m {
+  color: var(--measured);
+}
+
+#demo-point .who {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  font-size: 12px;
+  font-weight: 650;
+  color: var(--globe);
+}
+
+#demo-point .flat .who {
+  color: var(--flat);
+}
+
+.fits {
+  font-weight: 600;
+}
+
+.fits.yes {
+  color: var(--measured);
+}
+
+.fits.no {
+  color: #ff7b86;
+}
+
+#views.has-point {
+  grid-template-rows: auto auto minmax(0, 1.05fr) minmax(0, 1fr);
+}
+
+#views.has-point[data-fewer] {
+  grid-template-rows: auto auto;
+}
+
+#views.waiting #demo-point {
+  display: none;
+}
+
+/* The demonstration's own drawing in place of the views, where that makes the point better. */
+#demo-stage {
+  grid-column: 1 / -1;
+  position: relative;
+  min-height: 0;
+  overflow: hidden;
+}
+
+#demo-stage[hidden],
+#views.staged > .view,
+#views.staged #view-tabs {
+  display: none !important;
+}
+
+#demo-stage canvas {
+  position: absolute;
+  inset: 0;
+}
+
+#views.has-point.staged {
+  grid-template-rows: auto auto minmax(0, 1fr);
+}
+
+/* While only what matters is on show, the sections about anything else are left out. */
+body[data-about='travel'] section[data-about]:not([data-about~='travel']),
+body[data-about='sun'] section[data-about]:not([data-about~='sun']),
+body[data-about='moon'] section[data-about]:not([data-about~='moon']),
+body[data-about='stars'] section[data-about]:not([data-about~='stars']),
+body[data-about='travel'] .clock-only {
+  display: none !important;
+}
+
+.label.route.distance.under {
+  transform: translate(-50%, 130%);
+}
+
+.label.route.distance.reach {
+  color: #ffd27a;
+}
+
+@media (max-width: 720px), (max-height: 520px) {
+  #demo-point {
+    gap: 6px;
+  }
+  #demo-point p {
+    padding: 4px 8px 5px;
+    font-size: 13px;
+    line-height: 1.25;
+  }
+  .label.route {
+    font-size: 12px;
+  }
+  /* There is no room for the key under a map with a route on it, and the labels on the line say the same. */
+  body[data-about='travel'] .view > .legend {
+    display: none;
+  }
 }
 
 #setup-name {

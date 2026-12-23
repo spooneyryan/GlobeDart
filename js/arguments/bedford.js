@@ -43,6 +43,11 @@ export default {
       sailing: false,
     });
   },
+  /** The point in one line for each model. */
+  point(hz, { fmtH }) {
+    const line = (m) => (m >= hz.targetM ? 'All of the boat is <b>behind the water</b>' : m > 0 ? `The bottom <b>${fmtH(m)}</b> of the boat is behind the water` : 'All of the boat is in view, down to the <b>waterline</b>');
+    return { globe: [line(hz.hiddenM)], flat: [line(hz.flatHiddenM ?? 0)] };
+  },
   body(hz, { state, fmtH, fmtD }, own) {
     const marksKm = own.miles * MILE_KM;
     const d = SIX_MILES_KM;

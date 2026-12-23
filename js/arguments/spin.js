@@ -23,6 +23,13 @@ export default {
     goToMidnight();
     Object.assign(state, STAR_DEMO, { star: 'Polaris', sightLines: false });
   },
+  /** The point in one line for each model. */
+  point(c, { state, deg, kmh }) {
+    return {
+      globe: [`The ground moves at <b>${kmh(groundSpeedKmh(state.lat))}</b>, but turns only <b>${deg(TURN_DEG_PER_HOUR, 0)}</b> an hour: too slow to feel`],
+      flat: ['The ground is still, and the <b>whole sky</b> has to go round it every day'],
+    };
+  },
   body(c, { state, deg, kmh }) {
     const lat = state.lat;
     const lost = weightLost(lat); // as a fraction of the person's weight

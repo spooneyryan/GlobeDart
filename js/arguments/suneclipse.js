@@ -132,6 +132,7 @@ export default {
   check: 'Look up the published track and times for the next eclipse you can travel to, and time it with your own watch. Millions of people did that in 2017 and 2024, and the shadow came where and when the sum said.',
   tool: 'sky',
   pair: 'sky',
+  show: { drawing: true },
   controls: [{ id: 'which', label: 'Eclipse', value: 'next', options: LISTED, sets: true }],
   apply({ state, setObserver, MOON_DEMO }, own) {
     const eclipse = listed(own.which);
@@ -252,6 +253,30 @@ export default {
     label(ctx, 'flat', x0 + 46, under, INK.flat, 'left', 600);
     label(ctx, '○ published', x0 + 78, under, INK.real, 'left', 600);
     label(ctx, '+ you', x0 + mw - 2, under, INK.text, 'right');
+  },
+  /** The point in one line for each model. */
+  point(c, { state, km }) {
+    const eclipse = c.moon && publishedAt(state.date);
+    if (!eclipse || eclipse.lat === null) return null;
+    const at = middleOf(eclipse);
+    const flat = flatOf(state);
+    const globeOff = at.globe.centre ? kmBetween(at.globe.centre, eclipse) : null;
+    const here = flatCentre(at, flat);
+    // How far the flat model's shadow is from the globe's at the two ends of the track. Infinity where it has none.
+    const track = trackOf(eclipse);
+    const ends = track.length ? [track[0], track[track.length - 1]] : [];
+    const worst = Math.max(0, ...ends.map((end) => (flatCentre(end, flat) ? kmBetween(flatCentre(end, flat), end.globe.centre) : Infinity)));
+    return {
+      globe: globeOff === null ? ['The shadow misses the Earth', false] : [`At its middle, the shadow lands <b>${km(globeOff)}</b> from the published place`, globeOff < 100],
+      flat: !here
+        ? ['The moon casts <b>no shadow</b> on the ground', false]
+        : [
+            `At its middle, the shadow lands ${km(kmBetween(here, eclipse))} from the published place. At the ends of its track it is ${
+              worst === Infinity ? '<b>off the map</b>' : `up to <b>${km(worst)}</b> out`
+            }`,
+            kmBetween(here, eclipse) < 100 && worst < 100,
+          ],
+    };
   },
   body(c, { state, km, deg, fmtTime, hoursMinutes, MOON_OFF }) {
     const m = c.moon;

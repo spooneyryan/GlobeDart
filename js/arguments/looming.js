@@ -39,6 +39,11 @@ export default {
       sailing: false,
     });
   },
+  /** The point in one line for each model. */
+  point(hz, { fmtH }) {
+    const line = (m) => (m >= hz.targetM ? 'All of the building is <b>behind the water</b>' : m > 0 ? `The bottom <b>${fmtH(m)}</b> of the building is behind the water` : 'All of the building is in view, down to the <b>waterline</b>');
+    return { globe: [line(hz.hiddenM)], flat: [line(hz.flatHiddenM ?? 0)] };
+  },
   body(hz, { fmtH, fmtD }, own) {
     const amount = (m) => (m > 0 ? fmtH(m) : 'none');
     const traced = hz.traced

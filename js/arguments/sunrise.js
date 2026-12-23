@@ -22,6 +22,12 @@ export default {
     state.date = ev.rise ? new Date(ev.rise.getTime() + 150000) : equinox;
     Object.assign(state, SUN_DEMO);
   },
+  /** The point in one line for each model. */
+  point(c, { deg, bearing }) {
+    const line = (p) => `Look for the sun at <b>${bearing(p.az)}</b>, ${p.el > 0 ? `${deg(p.el)} up` : 'below the horizon'}`;
+    const near = (p) => Math.abs(((p.az - c.obs.az + 540) % 360) - 180) < 1 && Math.abs(p.el - c.obs.el) < 1;
+    return { globe: [line(c.globe), near(c.globe)], flat: [line(c.flat), near(c.flat)] };
+  },
   body: (c, { deg, bearing }) => `
     <p>It is the September equinox and the sun is coming up in Quito, on the equator. Measured bearing:
     <b class="m">${bearing(c.obs.az)}</b>. On this date the sun rises due east for everyone on Earth.</p>

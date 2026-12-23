@@ -442,6 +442,8 @@ function compute() {
         }
       : { name: 'the sun', obs, cities, flat: { lat: sub.lat, lon: sub.lon, heightKm: state.sunHeightKm } },
     route: computeRoute(),
+    // A circle of latitude to draw once round both maps, if the demonstration on show asks for one.
+    parallel: DEMOS[state.demo]?.parallel?.(cleanOwn(DEMOS[state.demo], state.own)) ?? null,
     // The user's measurement for this moment and place, and every one of theirs
     // (from anywhere) taken within five minutes that has a bearing to draw.
     own: shownMeasurement(obs, air),
@@ -785,6 +787,7 @@ function computeStars() {
       return {
         ...place,
         obs: o,
+        globe: globePredict(chosen, place.lat, place.lon, air),
         flat: f,
         miss: skySeparation(o, f),
         implied: impliedSunHeightKm(chosen, place.lat, place.lon, o.el, { bendPerKm: flatBend() }),
@@ -848,7 +851,18 @@ function computeRoute() {
   if (!a || !b || a === b) return null;
   const preset = presetRoute(a.name, b.name);
   const hours = preset ? (preset.there + preset.back) / 2 : null;
-  return { a, b, preset, ...routeStats(a, b, hours), path: greatCirclePath(a, b, 72) };
+  const stats = routeStats(a, b, hours);
+  return {
+    a,
+    b,
+    preset,
+    ...stats,
+    path: greatCirclePath(a, b, 72),
+    // How much of the flat map's line an airliner covers in the hours the flight really takes:
+    //   share = usual speed × hours ÷ the length of the line
+    flatReach: hours ? (CRUISE_KMH * hours) / stats.flatKm : null,
+    reachText: hours ? `An airliner gets this far in ${hoursMinutes(hours)}` : '',
+  };
 }
 
 // The sun's score ("How well does each model fit?"). One day of hourly positions from every reference city,
@@ -1658,6 +1672,7 @@ const app = {
   seasons,
   goToMidnight,
   focusRoute,
+  lookAt,
   nearKm,
   isoDay,
   deg,
@@ -2069,12 +2084,71 @@ const TOURS_GROUP = 'tours';
 let demoGroup = GROUPS[0].id;
 let shownGroup = null; // the group the bar last scrolled to
 
+// ----- only what matters -----
+//
+// A demonstration shows only what its point needs, so that the point is easy to see. It opens with one pair of
+// views, its `pair`, unless its `show` says otherwise, and `show` can also leave out the sun or the observer.
+// These are the ordinary settings under "What to show", so they can all be changed while it is on show, and
+// "Show everything" puts the lot back. When the demonstration ends, whatever it set and nobody has changed
+// since goes back to how it was before.
+const SHOWN = ['sun', 'observer', 'hiddenPanes'];
+const shownNow = () => Object.fromEntries(SHOWN.map((key) => [key, state[key]]));
+const SHOW_ALL = { sun: true, observer: true, hiddenPanes: '' };
+/** What a demonstration opens with. */
+function sceneOf(argument) {
+  const { views = argument.pair, sun = true, observer = true } = argument.show ?? {};
+  const all = PANES[argument.tool];
+  const wanted = { outside: all.slice(0, 2), sky: all.slice(2), both: all }[views];
+  return { sun, observer, hiddenPanes: cleanPanes(all.filter((id) => !wanted.includes(id))) };
+}
+let dressed = null; // while a demonstration has a say in what is shown: { before, set, tucked }
+/** Shows only what a demonstration needs. */
+function dress(argument) {
+  undress();
+  dressed = { before: shownNow(), set: sceneOf(argument), tucked: false };
+  Object.assign(state, dressed.set);
+  tuckFor(argument.show?.tuck === true);
+}
+/** Hides the settings for a demonstration that has no use for them, or brings back ones hidden that way. For this visit only. */
+function tuckFor(wanted) {
+  const on = document.body.classList.contains('tuck-controls');
+  if (wanted === on || (!wanted && !dressed.tucked)) return;
+  document.body.classList.toggle('tuck-controls', wanted);
+  dressed.tucked = wanted;
+}
+/** Puts back what was shown before the demonstration, except for anything changed since. */
+function undress() {
+  if (!dressed) return;
+  for (const key of SHOWN) if (state[key] === dressed.set[key]) state[key] = dressed.before[key];
+  tuckFor(false);
+  dressed = null;
+}
+/** Whether the demonstration on show is down to what its point needs. */
+const isPlain = () => {
+  if (!state.demo) return false;
+  const scene = sceneOf(DEMOS[state.demo]);
+  return SHOWN.every((key) => state[key] === scene[key]);
+};
+/** The button in the demonstration's card: everything, or only what matters. */
+function togglePlain() {
+  const argument = DEMOS[state.demo];
+  if (!argument) return;
+  const plain = isPlain();
+  dressed ??= { before: shownNow(), tucked: false };
+  dressed.set = plain ? { ...SHOW_ALL } : sceneOf(argument);
+  Object.assign(state, dressed.set);
+  tuckFor(!plain && argument.show?.tuck === true);
+  if (!plain) setPair(argument.pair);
+  requestUpdate();
+}
+
 /** Puts an argument on show: its scene, its tool, and the pair of views a phone starts with. */
 function showArgument(id) {
   demoGroup = DEMOS[id].group;
   Object.assign(state, { demo: id, playing: false, sailing: false, flying: false, picking: false, route: null });
   state.own = defaultsFor(DEMOS[id]);
   setTucked('results', false); // the explanation is in that sidebar
+  dress(DEMOS[id]);
   DEMOS[id].apply(app, state.own);
   // A scene that would start moving by itself waits for its button instead.
   if (calm.matches) Object.assign(state, { sailing: false, flying: false });
@@ -2116,7 +2190,7 @@ function tourPick() {
 let bareLink = null;
 function applyBareLink() {
   if (!bareLink) return;
-  const { demo, own, tourShown } = bareLink;
+  const { demo, own, tourShown, shown } = bareLink;
   bareLink = null;
   if (tourShown) tourShow();
   else if (demo) showArgument(demo);
@@ -2125,6 +2199,8 @@ function applyBareLink() {
   if (state.demo) {
     state.own = decodeOwn(DEMOS[state.demo], own);
     if (controlsOf(DEMOS[state.demo]).some((control) => control.sets)) DEMOS[state.demo].apply(app, state.own);
+    // What the link itself says to show or leave out has the last word.
+    Object.assign(state, shown);
   }
 }
 
@@ -2150,19 +2226,30 @@ function setDemoBody(html) {
 function renderDemoDrawing(argument, data, own) {
   const canvas = $('demo-canvas');
   canvas.hidden = !argument?.draw;
+  // Where the drawing makes the point better than the views do, it takes their place, as large as there is room for.
+  const stage = $('demo-stage');
+  const large = !canvas.hidden && argument.show?.drawing === true && isPlain();
+  stage.hidden = !large;
+  $('views').classList.toggle('staged', large);
+  if (large && canvas.parentNode !== stage) stage.append(canvas);
+  else if (!large && canvas.parentNode === stage) $('demo-body').before(canvas);
   if (canvas.hidden) return;
   canvas.setAttribute('aria-label', `Drawing for "${argument.label}". The text beneath it gives the same result in words.`);
-  const w = canvas.clientWidth;
-  const h = argument.drawHeight ?? 180;
-  if (!w) return; // not on screen: drawn when it comes back
+  const across = canvas.clientWidth;
+  if (!across) return; // not on screen: drawn when it comes back
+  const usual = argument.drawHeight ?? 180;
+  const down = large ? stage.clientHeight : usual;
+  // A large one is the usual drawing magnified, lettering and all, with any room to spare given to the drawing.
+  const zoom = large ? clamp(Math.min(across / 400, down / usual), 1, 2.4) : 1;
+  const [w, h] = [across / zoom, down / zoom];
   const dpr = window.devicePixelRatio || 1;
-  if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
-    canvas.width = Math.round(w * dpr);
-    canvas.height = Math.round(h * dpr);
-    canvas.style.height = `${h}px`;
+  if (canvas.width !== Math.round(across * dpr) || canvas.height !== Math.round(down * dpr)) {
+    canvas.width = Math.round(across * dpr);
+    canvas.height = Math.round(down * dpr);
   }
+  canvas.style.height = `${down}px`;
   const ctx = canvas.getContext('2d');
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.setTransform(dpr * zoom, 0, 0, dpr * zoom, 0, 0);
   ctx.clearRect(0, 0, w, h);
   argument.draw(ctx, { w, h }, data, app, own);
 }
@@ -2309,6 +2396,10 @@ function finishUpdate(data) {
 function update() {
   $('views').dataset.mode = state.mode;
   document.body.dataset.mode = state.mode;
+  // Between the steps of a tour the views stay as the last step left them.
+  if (dressed && !state.demo && !state.tour) undress();
+  // While only what matters is on show, the sections about anything else are left out of the sidebars.
+  document.body.dataset.about = !isPlain() || state.mode !== 'sky' ? '' : DEMOS[state.demo].group === 'travel' ? 'travel' : state.moon ? 'moon' : state.stars ? 'stars' : 'sun';
   applyPanes();
   if (state.mode === 'space') {
     const sp = spaceScene(state.date);
@@ -2409,6 +2500,9 @@ function update() {
   const views = $('views');
   views.classList.toggle('has-own', c.ownLines.length > 0);
   views.classList.toggle('has-route', !!c.route);
+  views.classList.toggle('no-sun', !state.sun);
+  views.classList.toggle('no-observer', !state.observer);
+  views.classList.toggle('has-reach', !!c.route && c.route.flatReach !== null && c.route.flatReach < 0.97);
   views.classList.toggle('has-stars', !!s);
   views.classList.toggle('has-moon', !!m);
   for (const el of document.querySelectorAll('.sight-name')) el.textContent = c.sight.name;
@@ -2840,8 +2934,16 @@ function focusRoute() {
   const r = computeRoute();
   if (!r || !globeView) return;
   const mid = midPoint(r.path);
-  globeView.focus(mid.lat, mid.lon);
-  flatView.focus(mid.lat, mid.lon);
+  // For a demonstration about distances: the route in the middle of the globe, and the flat map from above.
+  const plain = DEMOS[state.demo]?.group === 'travel';
+  globeView.focus(mid.lat, mid.lon, { straight: plain });
+  flatView.focus(mid.lat, mid.lon, { above: plain });
+}
+
+/** Turns the globe to put a place in the middle, and looks straight down on the flat map with that place nearest. */
+function lookAt(place) {
+  globeView?.focus(place.lat, place.lon, { straight: true });
+  flatView?.focus(place.lat, place.lon, { above: true });
 }
 
 function setRoute(from, to) {
@@ -2933,6 +3035,9 @@ function renderDemo(c) {
   renderDemoControls(argument, own);
   renderDemoDrawing(argument, c, own);
   setDemoBody(answered ? demo.body(c, app, own) : '');
+  $('demo-show').hidden = !argument;
+  $('demo-show').textContent = isPlain() ? 'Show everything' : 'Show only what matters';
+  renderPoint(argument, c, own);
   for (const btn of document.querySelectorAll('#demo-list button')) {
     const on = btn.dataset.tour ? (state.picking ? btn.dataset.tour === OWN_TOUR : btn.dataset.tour === tour?.id) : btn.dataset.demo === state.demo;
     btn.classList.toggle('active', on);
@@ -2955,6 +3060,27 @@ function renderDemo(c) {
       shownGroup = demoGroup;
     }
   }
+}
+
+/**
+ * The point of a demonstration in one line for each model, in large type above the views. An argument gives
+ * them as `point`: { globe: [words, fits], flat: [words, fits] }. `fits` is whether that model agrees with what
+ * is measured, worked out from the numbers on show, and is left out where there is nothing measured to go by.
+ */
+let pointHtml = null;
+function renderPoint(argument, data, own) {
+  const point = argument?.point?.(data, app, own) ?? null;
+  const line = (key, name) => {
+    const [words, fits] = point[key];
+    const mark = fits === undefined ? '' : `<span class="fits ${fits ? 'yes' : 'no'}">${fits ? '✓ fits' : '✗ does not fit'}</span>`;
+    return `<p class="${key}"><span class="who">${name}${mark}</span> <span>${words}</span></p>`;
+  };
+  const html = point ? line('globe', 'Globe') + line('flat', 'Flat') : '';
+  if (html === pointHtml) return;
+  pointHtml = html;
+  $('demo-point').innerHTML = html;
+  $('demo-point').hidden = !html;
+  $('views').classList.toggle('has-point', !!html);
 }
 
 // ---------- controls ----------
@@ -3894,7 +4020,8 @@ function readHash() {
   // A link written by the app always carries the time. One without it was typed by hand.
   // It opens the demonstration it names. One that names none leaves the demonstration on show as it is.
   const wanted = !p.has('t') && (state.tour?.shown || (!state.tour && p.has('demo') && state.demo));
-  bareLink = wanted ? { demo: state.demo, own: p.get('a'), tourShown: !!state.tour?.shown } : null;
+  const said = [['su', 'sun'], ['ob', 'observer'], ['hp', 'hiddenPanes']].filter(([key]) => p.has(key)).map(([, name]) => name);
+  bareLink = wanted ? { demo: state.demo, own: p.get('a'), tourShown: !!state.tour?.shown, shown: said } : null;
   if (state.demo) demoGroup = DEMOS[state.demo].group;
   else if (p.get('dg') === TOURS_GROUP || GROUPS.some((g) => g.id === p.get('dg'))) demoGroup = p.get('dg');
   else if (linkFull) demoGroup = GROUPS[0].id;
@@ -3913,6 +4040,12 @@ function readHash() {
   state.sun = p.has('su') ? p.get('su') !== '0' : base.sun;
   state.observer = p.has('ob') ? p.get('ob') !== '0' : base.observer;
   state.hiddenPanes = p.has('hp') ? cleanPanes(p.get('hp').split('~')) : base.hiddenPanes;
+  if (bareLink) bareLink.shown = Object.fromEntries(bareLink.shown.map((key) => [key, state[key]]));
+  // A link to a demonstration carries what it shows. That still ends with the demonstration.
+  if (linkFull) {
+    const tucked = DEMOS[state.demo]?.show?.tuck === true && (p.get('tk') ?? '').includes('c');
+    dressed = state.demo || state.tour ? { before: { ...SHOW_ALL }, set: shownNow(), tucked } : null;
+  }
   linkLayout = p.has('tk') || p.has('fd') ? { tucked: p.get('tk'), folded: p.has('fd') ? p.get('fd').split('~') : null } : null;
   state.follow = p.get('fw') !== '0';
   const look = (p.get('lk') ?? '').split(',').map(Number);
@@ -4013,6 +4146,12 @@ function applyPanes() {
   if (key === panesFor) return;
   panesFor = key;
   const off = hiddenPanes();
+  // A phone shows one pair at a time. If both of that pair are off it goes to the other, and with only one
+  // pair to choose from the buttons that choose are not wanted.
+  const list = PANES[state.mode];
+  const left = list ? PAIRS.filter((pair, i) => list.slice(i * 2, i * 2 + 2).some((id) => !off.includes(id))) : PAIRS;
+  views.toggleAttribute('data-one-pair', left.length === 1);
+  if (left.length === 1 && views.dataset.pair !== left[0]) setPair(left[0]);
   const all = [...views.querySelectorAll('.view')];
   for (const view of all) view.classList.toggle('off', off.includes(view.id));
   views.toggleAttribute('data-fewer', (PANES[state.mode] ?? []).some((id) => off.includes(id)));
@@ -4021,6 +4160,8 @@ function applyPanes() {
 }
 
 function bindShown() {
+  $('demo-show').addEventListener('click', togglePlain);
+  new ResizeObserver(() => $('demo-stage').hidden || requestUpdate()).observe($('demo-stage'));
   for (const [id, key] of [['show-sun', 'sun'], ['show-observer', 'observer']]) {
     $(id).addEventListener('change', (e) => {
       state[key] = e.target.checked;
@@ -4264,6 +4405,7 @@ async function start() {
     applySpaceLook(state.spaceStay);
     globeView.focus(state.lat, state.lon);
     flatView.focus(state.lat, state.lon);
+    focusRoute();
     requestUpdate();
   });
 

@@ -27,6 +27,7 @@ import {
   lineSegments,
   cityDots,
   DynamicSegments,
+  ThickSegments,
   PointCloud,
   makeGlowSprite,
   add3,
@@ -198,22 +199,22 @@ export class FlatView extends View3D {
     this.scene.add(this.sunDrop.object);
     this.sunTrack = new DynamicSegments(180, COLORS.flat, 0.3);
     this.scene.add(this.sunTrack.object);
-    this.spotRing = new DynamicSegments(180, COLORS.flat, 0.55);
+    this.spotRing = new ThickSegments(180, COLORS.flat, 2);
     this.scene.add(this.spotRing.object);
-    this.terminator = new DynamicSegments(360, COLORS.terminator, 0.95);
+    this.terminator = new ThickSegments(360, COLORS.terminator, 3);
     this.scene.add(this.terminator.object);
 
     // An eclipse of the sun: the track of the middle of the shadow as this model has it and as the globe has it,
     // the line through this model's sun and moon down to the ground, and the published place.
-    this.shadowTrack = new DynamicSegments(170, COLORS.flat, 1);
+    this.shadowTrack = new ThickSegments(170, COLORS.flat, 3);
     this.scene.add(this.shadowTrack.object);
-    this.shadowTrackGlobe = new DynamicSegments(170, COLORS.globe, 1);
+    this.shadowTrackGlobe = new ThickSegments(170, COLORS.globe, 3);
     this.scene.add(this.shadowTrackGlobe.object);
     this.shadowLine = new DynamicSegments(32, COLORS.flat, 0.8);
     this.scene.add(this.shadowLine.object);
-    this.shadowRing = new DynamicSegments(40, 0xffffff, 1);
+    this.shadowRing = new ThickSegments(40, 0xffffff, 2.5);
     this.scene.add(this.shadowRing.object);
-    this.publishedRing = new DynamicSegments(40, COLORS.measured, 1);
+    this.publishedRing = new ThickSegments(40, COLORS.measured, 2.5);
     this.scene.add(this.publishedRing.object);
     this.shadowLabel = this.labels.add("Flat model's shadow", 'shadow');
     this.shadowLabel.visible = false;
@@ -224,15 +225,15 @@ export class FlatView extends View3D {
       new THREE.MeshBasicMaterial({ color: COLORS.observer }),
     );
     this.scene.add(this.observerDot);
-    this.observerMeasured = new DynamicSegments(1, COLORS.measured, 1);
+    this.observerMeasured = new ThickSegments(1, COLORS.measured, 3);
     this.scene.add(this.observerMeasured.object);
-    this.observerModel = new DynamicSegments(1, COLORS.flat, 0.9);
+    this.observerModel = new ThickSegments(1, COLORS.flat, 3);
     this.scene.add(this.observerModel.object);
 
     // The directions measured from each of the cities.
     this.cityDots = cityDots(cities, onMap);
     this.scene.add(this.cityDots);
-    this.sightLines = new DynamicSegments(cities.length, COLORS.measured, 0.85);
+    this.sightLines = new ThickSegments(cities.length, COLORS.measured, 2.5);
     this.scene.add(this.sightLines.object);
     // Sight lines from the user's own measurements taken around the moment on show.
     this.ownLines = new DynamicSegments(40, COLORS.own, 1);
@@ -249,12 +250,22 @@ export class FlatView extends View3D {
     this.starLabel = this.labels.add('', 'star');
     this.starLabel.visible = false;
 
-    // A route between two places: the map's straight line, and the path really travelled.
-    this.routeStraight = new DynamicSegments(1, COLORS.flat, 1);
-    this.scene.add(this.routeStraight.object);
-    this.routeReal = new DynamicSegments(96, COLORS.route, 1);
+    // A route between two places: the path really travelled, and over it the map's straight line. The part of
+    // that line an airliner could not cover in the time the flight takes is in red, past a dot where it gets to.
+    this.routeReal = new ThickSegments(96, COLORS.route, 3);
     this.scene.add(this.routeReal.object);
-    this.routeLabels = ['route', 'route', 'route distance'].map((cls) => {
+    this.routeStraight = new ThickSegments(1, COLORS.flat, 6);
+    this.scene.add(this.routeStraight.object);
+    this.routeShort = new ThickSegments(1, COLORS.short, 6);
+    this.scene.add(this.routeShort.object);
+    this.routeEnds = new PointCloud(3, COLORS.route);
+    this.scene.add(this.routeEnds.object);
+    // Once round at one latitude, for the demonstration that asks how far that is.
+    this.parallel = new ThickSegments(180, COLORS.flat, 6);
+    this.scene.add(this.parallel.object);
+    this.parallelLabel = this.labels.add('', 'route distance');
+    this.reachLabel = this.labels.add('', 'route distance reach');
+    this.routeLabels = ['route', 'route', 'route distance under'].map((cls) => {
       const item = this.labels.add('', cls);
       item.visible = false;
       return item;
@@ -264,6 +275,7 @@ export class FlatView extends View3D {
     this.observerLabel = this.labels.add('Observer', 'observer');
     const pole = this.labels.add('North Pole', 'note');
     pole.pos.set(0, LIFT, 0);
+    this.poleLabel = pole;
     const rim = this.labels.add('Antarctica (the rim)', 'note');
     rim.pos.fromArray(onMap(-89.9, -90));
     this.cityLabels = cities.map((c) => {
@@ -503,7 +515,11 @@ export class FlatView extends View3D {
     // A route between two places: the straight line this map gives, with its length on the map, and the
     // path that is really travelled, drawn onto the map place by place.
     this.routeStraight.begin();
+    this.routeShort.begin();
+    this.routeEnds.begin();
     this.routeReal.begin();
+    this.poleLabel.visible = !c.route; // most of these lines run past the pole, and their own labels go there
+    this.reachLabel.visible = false;
     for (const label of this.routeLabels) label.visible = !!c.route;
     if (c.route) {
       const pts = c.route.path.map((p) => onMap(p.lat, p.lon, 3));
@@ -512,17 +528,41 @@ export class FlatView extends View3D {
       }
       const from = pts[0];
       const to = pts[pts.length - 1];
-      this.routeStraight.add(from, to);
+      // How much of the straight line an airliner covers in the time the flight really takes, as a share of it.
+      const reach = c.route.flatReach;
+      if (reach !== null && reach < 0.97) {
+        const gets = [0, 1, 2].map((i) => from[i] + (to[i] - from[i]) * reach);
+        this.routeStraight.add(from, gets);
+        this.routeShort.add(gets, to);
+        this.routeEnds.add(gets, 11);
+        this.reachLabel.visible = true;
+        this.reachLabel.pos.fromArray(gets);
+        this.reachLabel.el.textContent = c.route.reachText;
+      } else this.routeStraight.add(from, to);
+      for (const end of [from, to]) this.routeEnds.add(end, 13);
       const [a, b, mid] = this.routeLabels;
       a.pos.fromArray(from);
       a.el.textContent = c.route.a.name;
       b.pos.fromArray(to);
       b.el.textContent = c.route.b.name;
       mid.pos.set((from[0] + to[0]) / 2, LIFT * 3, (from[2] + to[2]) / 2);
-      mid.el.textContent = `${kmText(c.route.flatKm)} in a straight line on this map`;
+      mid.el.textContent = kmText(c.route.flatKm);
     }
     this.routeStraight.end();
+    this.routeShort.end();
+    this.routeEnds.end(1);
     this.routeReal.end();
+
+    // Once round at one latitude: a circle about the pole. The label goes on the near side.
+    this.parallel.begin();
+    this.parallelLabel.visible = !!c.parallel;
+    if (c.parallel) {
+      const at = (lon) => onMap(c.parallel.lat, lon, 3);
+      for (let i = 0; i < 180; i++) this.parallel.add(at(i * 2), at(i * 2 + 2));
+      this.parallelLabel.pos.fromArray(at(Math.atan2(-this.camera.position.z, this.camera.position.x) / DEG));
+      this.parallelLabel.el.textContent = `${kmText(c.parallel.flatKm)} once round`;
+    }
+    this.parallel.end();
     this.dirty = true;
   }
 
@@ -531,22 +571,35 @@ export class FlatView extends View3D {
     // Pull back far enough that the whole disc fits the current panel shape. With θ half the angle the camera
     // shows from top to bottom, something of half-width r fills the panel's width from a distance
     // r ÷ (tan θ × the panel's width ÷ its height). The disc reaches π from its middle, taken as 1.1π for a
-    // margin. The camera never comes nearer than 2.7 ÷ tan θ, which is what counts in a wide panel.
+    // margin. The camera never comes nearer than 2.7 ÷ tan θ, which is what counts in a wide panel, or
+    // 3.5 ÷ tan θ from high above, where the disc is as deep as it is wide.
     const half = Math.tan((this.camera.fov / 2) * DEG);
-    const distance = Math.max((Math.PI * 1.1) / (half * this.camera.aspect), 2.7 / half);
+    const distance = Math.max((Math.PI * 1.1) / (half * this.camera.aspect), (this.raised ? 3.5 : 2.7) / half);
     const offset = this.camera.position.clone().sub(this.controls.target);
     this.camera.position.copy(this.controls.target).addScaledVector(offset.normalize(), distance);
     this.controls.update();
   }
 
-  /** Swing the camera round so the given place is on the near side of the map. */
-  focus(lat, lon) {
+  /**
+   * Swing the camera round so the given place is on the near side of the map. With `above` it also climbs until
+   * it looks nearly straight down, which is how lengths on the map are best compared. The next call without it
+   * brings the camera back down.
+   */
+  focus(lat, lon, { above = false } = {}) {
     const t = this.controls.target;
     const offset = this.camera.position.clone().sub(t);
+    if (above !== !!this.raised) {
+      const distance = offset.length();
+      const up = above ? 80 * DEG : Math.atan2(8, 10.2); // the second is the angle the view starts at
+      offset.set(Math.cos(up) * distance, Math.sin(up) * distance, 0);
+      this.raised = above;
+      this.userMoved = false;
+    }
     const horizontal = Math.hypot(offset.x, offset.z);
     const l = lon * DEG;
     this.camera.position.set(t.x + Math.cos(l) * horizontal, t.y + offset.y, t.z - Math.sin(l) * horizontal);
     this.controls.update();
+    this.fitCamera();
     this.dirty = true;
   }
 }

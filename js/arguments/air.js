@@ -56,6 +56,7 @@ export default {
   check: 'Carry a phone with a barometer app up a tall building or a hill. The pressure falls by about 1.2 hPa for every 10 m you climb.',
   tool: 'flight',
   pair: 'outside',
+  show: { drawing: true },
   controls: [
     { id: 'km', label: 'Height above the sea', min: 0.01, max: 80, scale: 'log', value: 11, show: (v, { fmtH }) => fmtH(v * 1000) },
   ],
@@ -130,6 +131,14 @@ export default {
     }
     const above = Y(m) - 10 > pad.t + 8;
     label(ctx, hPa(pressureAtHpa(m)), X(pressureAtHpa(m)) + 8, Y(m) + (above ? -10 : 12), INK.text, 'left', 600);
+  },
+  /** The point in one line for each model. */
+  point(fl, { fmtH }, own) {
+    const at = fmtH(own.km * 1000);
+    return {
+      globe: [`Gravity holds the air down, so it thins: <b>${hPa(pressureAtHpa(own.km * 1000))}</b> at ${at}`],
+      flat: [`Sealed in with nothing pulling it down: <b>${hPa(sealedPressureHpa())}</b> at every height`],
+    };
   },
   body(fl, { fmtH }, own) {
     const heightM = own.km * 1000;

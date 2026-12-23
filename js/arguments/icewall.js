@@ -33,11 +33,20 @@ export default {
   check: 'Look up the logged distance of any voyage round Antarctica, or the route a flight takes between South America and Australia.',
   tool: 'sky',
   pair: 'outside',
+  show: { sun: false, observer: false, tuck: true },
   controls: [{ id: 'south', label: 'Sail round at', min: 10, max: 80, step: 1, value: 60, show: (v) => `${v}° south` }],
-  apply({ state, focusRoute, SUN_DEMO }) {
-    Object.assign(state, SUN_DEMO, { route: { from: 'Punta Arenas', to: 'Perth' } });
-    focusRoute();
+  apply({ state, lookAt, SUN_DEMO }) {
+    Object.assign(state, SUN_DEMO);
+    lookAt({ lat: -62, lon: -60 });
   },
+  /** The point in one line for each model. */
+  point(c, { km }, own) {
+    const line = (once) => `Sail once round at ${own.south}° south: <b>${km(once)}</b>`;
+    const [globe, flat] = [roundGlobeKm(-own.south), roundFlatKm(-own.south)];
+    return { globe: [line(globe)], flat: [`${line(flat)}, ${(flat / globe).toFixed(1)} times as far`] };
+  },
+  /** The voyage, drawn once round both maps. */
+  parallel: (own) => ({ lat: -own.south, globeKm: roundGlobeKm(-own.south), flatKm: roundFlatKm(-own.south) }),
   body(c, { km }, own) {
     const chosen = own.south;
     const rows = [...new Set([...SOUTH, chosen])]
@@ -67,8 +76,9 @@ export default {
     }
     <p>There is a research station at the south pole itself. On the flat map there is no such place: the south
     pole is the whole of the rim.</p>
-    <p class="try">Try: drag "Sail round at" further south. Then orbit both views to follow the two lines, and
-    pick "Southern flights" for a route with a real timetable.</p>`;
+    <p class="try">Try: drag "Sail round at" further south, and watch the circle shrink on the globe and grow on
+    the flat map. Then draw Punta Arenas to Perth under "Distances and flight times": the globe's shortest way crosses
+    Antarctica, and the flat map's passes the north pole.</p>`;
   },
   checks({ check, near }) {
     check('ice wall argument: once round at 60 degrees south is about 20,000 km on the globe', near(roundGlobeKm(-60), 20015, 5));

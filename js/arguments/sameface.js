@@ -16,10 +16,21 @@ export default {
   check: 'Compare photographs of the moon taken on the same night from different continents. The same markings face the camera in all of them.',
   tool: 'sky',
   pair: 'outside',
+  show: { sun: false },
   apply({ state, setObserver, nextFullMoon, cityUnderMoon, MOON_DEMO }) {
     state.date = nextFullMoon(state.date);
     Object.assign(state, MOON_DEMO, { sightLines: true });
     setObserver(cityUnderMoon(state.date), true);
+  },
+  /** The point in one line for each model. */
+  point(c, { deg }) {
+    const seen = c.moon?.cities.filter((x) => x.obs.el > 0) ?? [];
+    if (!seen.length) return null;
+    const far = seen.reduce((a, b) => (b.turnFlat > a.turnFlat ? b : a));
+    return {
+      globe: [`${far.name} sees the moon turned by <b>${deg(far.turnGlobe, 1)}</b> from your view: the same face`, far.turnGlobe < 3],
+      flat: [`${far.name} would see it turned by <b>${deg(far.turnFlat, 0)}</b>: ${far.turnFlat > 20 ? 'another side of it' : 'much the same face'}`, far.turnFlat < 3],
+    };
   },
   body(c, { state, deg, km, MOON_OFF }) {
     const m = c.moon;

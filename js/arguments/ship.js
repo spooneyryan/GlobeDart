@@ -22,6 +22,11 @@ export default {
     state.targetKm = nearKm();
     state.sailing = true;
   },
+  /** The point in one line for each model. */
+  point(hz, { fmtH }) {
+    const line = (m) => (m >= hz.targetM ? 'All of the ship is <b>behind the water</b>' : m > 0 ? `The bottom <b>${fmtH(m)}</b> of the ship is behind the water` : 'All of the ship is in view, down to the <b>waterline</b>');
+    return { globe: [line(hz.hiddenM)], flat: [line(hz.flatHiddenM ?? 0)] };
+  },
   body: (hz, { fmtH, fmtD }) => `
     <p>A cargo ship ${fmtH(hz.targetM)} tall, watched from the water's edge with your eye ${fmtH(hz.eyeM)} up. It is
     <b>${fmtD(hz.distanceKm)}</b> away.</p>

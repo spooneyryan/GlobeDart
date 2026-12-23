@@ -512,6 +512,21 @@ flat-earth claim, which is quoted above its explanation.
 
 ## Writing an argument
 
+A demonstration opens with only what its point needs:
+
+- Its point stands above the views in one line for each model. Where there is something measured to compare with, the
+  line is marked "fits" or "does not fit", worked out from the numbers on show. Where there is not, or where the two
+  models agree, there is no mark.
+- It shows one pair of views, or its own drawing at full size where that makes the point better (two mountains, any
+  flat map and the air, among others). The three about distances also leave out the sun, the observer, the clock and the settings.
+- "Southern flights" draws the flat map's line in red from where an airliner at its usual 900 km/h would be when the
+  real flight has landed.
+- "Show everything" in the demonstration's card brings the rest back, and "Show only what matters" goes back again.
+- Leaving a demonstration puts "What to show" back to how it was, except for anything changed by hand meanwhile.
+
+An argument's `show` says what it opens with and its `point` gives the two lines. Both are described at the top of
+`js/arguments/index.js`.
+
 Each demonstration is one file in `js/arguments/`, listed in `js/arguments/index.js`. A file exports the heading it is listed under, the claim in
 the flat-earth side's own words, a question to ask first, what to go and check, the tool it uses, a function that sets the scene, and a function that writes
 the explanation from the live numbers. It can also export `checks`, which `tools/check-maths.mjs` runs, so an

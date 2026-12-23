@@ -52,6 +52,13 @@ export default {
       sailing: false,
     });
   },
+  /** The point in one line for each model. */
+  point(hz, { fmtH, fmtD }) {
+    return {
+      globe: [`Over ${fmtD(hz.distanceKm)} the water rises <b>${fmtH(bulgeM(hz.distanceKm))}</b> in the middle, and is level all the way`],
+      flat: ['The water is a <b>straight line</b>, and hides nothing'],
+    };
+  },
   body(hz, { fmtH, fmtD }, own) {
     const rows =
       STRETCHES.map(([name, km]) => `<tr><td>${name}</td><td>${small(bulgeM(km), fmtH)}</td></tr>`).join('') +
@@ -65,7 +72,7 @@ export default {
     <table class="data"><thead><tr><th>Across</th><th class="globe">Rise in the middle</th></tr></thead>
     <tbody>${rows}</tbody></table>
     <p>It grows with the square of the distance. Across the <b>${fmtD(hz.distanceKm)}</b> on show it is
-    <b class="g">${fmtH(bulgeM(hz.distanceKm))}</b>: the hump in the top-left drawing. From ${fmtH(hz.eyeM)} up, that
+    <b class="g">${fmtH(bulgeM(hz.distanceKm))}</b>: the hump in the globe's drawing. From ${fmtH(hz.eyeM)} up, that
     hides the bottom ${hz.hiddenM > 0 ? `<b class="g">${fmtH(hz.hiddenM)}</b>` : 'nothing'} of what stands on the
     far side.</p>
     <p>A spirit level cannot show it, and neither can a canal a few hundred metres long. A sight line tens of

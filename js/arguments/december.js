@@ -23,6 +23,14 @@ export default {
     state.date = new Date(noon.getTime() + 12 * 3600000);
     Object.assign(state, SUN_DEMO, { flatLighting: 'observed' });
   },
+  /** The point in one line for each model. */
+  point(c, { deg, km }) {
+    const light = c.obs.el > -0.3;
+    return {
+      globe: [c.globe.el > -0.3 ? `The sun is <b>${deg(c.globe.el)}</b> up here: daylight` : 'The sun is down here: night', (c.globe.el > -0.3) === light],
+      flat: [`Its sun is <b>${km(c.flat.groundKm)}</b> away over the map: ${c.flat.lit ? 'within reach, so daylight' : 'out of reach, so night'}`, c.flat.lit === light],
+    };
+  },
   body: (c, { deg }) => `
     <p>It is midnight at McMurdo Station, Antarctica, on the December solstice, and the sun is
     <b class="m">${deg(c.obs.el)}</b> above the horizon. It stays up all day.</p>

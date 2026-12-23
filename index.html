@@ -213,7 +213,7 @@
           </div>
         </section>
 
-        <section class="sky-only">
+        <section data-about="sun moon stars" class="sky-only">
           <h2>Observer</h2>
           <label class="row">
             <span>Place</span>
@@ -226,7 +226,7 @@
           <p class="hint">Or click or tap anywhere on the globe or the flat map.</p>
         </section>
 
-        <section class="sky-only">
+        <section data-about="sun moon stars" class="sky-only">
           <h2>Flat-model settings <button type="button" class="info" data-info="sky.flat" aria-label="How this is worked out: Flat-model settings">i</button></h2>
           <label class="stack">
             <span class="row"><span>Sun height</span><output id="sun-height-label"></output></span>
@@ -253,7 +253,7 @@
           </label>
         </section>
 
-        <section class="sky-only">
+        <section data-about="stars" class="sky-only">
           <h2>Stars</h2>
           <label class="check"><input type="checkbox" id="stars" /> Show the stars</label>
           <label class="row">
@@ -268,7 +268,7 @@
           <label class="check"><input type="checkbox" id="trails" /> Star trails (the last 6 hours)</label>
         </section>
 
-        <section class="sky-only">
+        <section data-about="moon" class="sky-only">
           <h2>Moon <button type="button" class="info" data-info="moon.about" aria-label="How this is worked out: the moon">i</button></h2>
           <label class="check"><input type="checkbox" id="moon" /> Show the moon</label>
           <label class="stack">
@@ -281,7 +281,7 @@
           </div>
         </section>
 
-        <section class="sky-only">
+        <section data-about="sun moon stars" class="sky-only">
           <h2>Display</h2>
           <label class="check"><input type="checkbox" id="sight-lines" /> Sight lines from <span class="ref-count"></span> cities</label>
           <label class="row">
@@ -307,7 +307,7 @@
           <input type="file" id="kml-file" accept=".kml,.kmz,application/vnd.google-earth.kml+xml,application/vnd.google-earth.kmz,application/xml,text/xml" hidden />
         </section>
 
-        <section class="sky-only">
+        <section data-about="sun" class="sky-only">
           <h2>Live cameras</h2>
           <a id="cams-link" class="button" target="_blank" rel="noopener noreferrer">Find live cameras near this place</a>
           <p class="hint">Opens Windy's map of webcams in a new tab. Nothing is sent until you press it. Press "Now" above the views first, then see whether it is day or night there, and where the sun is.</p>
@@ -393,23 +393,26 @@
             </select>
           </div>
         </div>
+        <div id="demo-point" aria-live="polite" hidden></div>
+        <div id="demo-stage" hidden></div>
         <div class="view" id="globe-view">
           <div class="view-title globe">Globe model <small>sphere, sun 150 million km away</small></div>
           <div class="legend">
-            <span><i class="sw measured"></i>measured direction to <span class="sight-name">the sun</span></span>
+            <span class="sighted"><i class="sw measured"></i>measured direction to <span class="sight-name">the sun</span></span>
             <span class="own-only"><i class="sw own"></i>your measurement</span>
-            <span class="route-only"><i class="sw route"></i>shortest route</span>
+            <span class="route-only"><i class="sw globe"></i>shortest route</span>
           </div>
         </div>
         <div class="view" id="flat-view">
           <div class="view-title flat">Flat model <small>disc, small sun circling overhead</small></div>
           <div class="legend">
-            <span><i class="sw measured"></i>measured direction to <span class="sight-name">the sun</span></span>
+            <span class="sighted"><i class="sw measured"></i>measured direction to <span class="sight-name">the sun</span></span>
             <span class="own-only"><i class="sw own"></i>your measurement</span>
-            <span><i class="sw flat"></i>where the model puts it</span>
-            <span><i class="sw terminator"></i>real day/night boundary</span>
-            <span class="route-only"><i class="sw route"></i>route really travelled</span>
+            <span class="sighted"><i class="sw flat"></i>where the model puts it</span>
+            <span class="sunlit"><i class="sw terminator"></i>real day/night boundary</span>
             <span class="route-only"><i class="sw flat"></i>this map's straight line</span>
+            <span class="reach-only"><i class="sw short"></i>no time left for this part</span>
+            <span class="route-only"><i class="sw route"></i>route really travelled</span>
           </div>
         </div>
         <div class="view sky" id="globe-sky">
@@ -501,6 +504,7 @@
             <button id="tour-show" class="primary">Show what each model says</button>
           </div>
           <div id="demo-controls" hidden></div>
+          <button id="demo-show" title="Switch between everything the tool can show and only what this demonstration needs" hidden></button>
           <canvas id="demo-canvas" role="img" hidden></canvas>
           <div id="demo-body"></div>
           <div id="tour-end" class="buttons two" hidden>
@@ -633,7 +637,7 @@
           <div id="hz-flat-needs"></div>
         </section>
 
-        <section class="sky-only">
+        <section data-about="sun" class="sky-only">
           <h2>At the observer <button type="button" class="info" data-info="sky.measured" aria-label="How this is worked out: where measured comes from">i</button></h2>
           <table id="compare" class="data">
             <thead>
@@ -681,7 +685,7 @@
           </table>
         </section>
 
-        <section id="own" class="sky-only">
+        <section data-about="sun moon stars" id="own" class="sky-only">
           <h2>Your own measurements <button type="button" class="info" data-info="sky.own" aria-label="How this is worked out: Your own measurements">i</button></h2>
           <details id="own-form" class="own-form">
             <summary>Add a measurement</summary>
@@ -746,7 +750,7 @@
           <div id="own-summary"></div>
         </section>
 
-        <section class="sky-only">
+        <section data-about="sun" class="sky-only">
           <h2>How far off is each model? <button type="button" class="info" data-info="sky.fit" aria-label="How this is worked out: the score">i</button></h2>
           <p class="hint" id="fit-scope"></p>
           <div id="fit-bars"></div>
@@ -754,7 +758,7 @@
           <p class="hint" id="fit-note"></p>
         </section>
 
-        <section class="sky-only">
+        <section data-about="sun" class="sky-only">
           <h2><span class="ref-count"></span> observers, right now <button type="button" class="info" data-info="sky.implied" aria-label="How this is worked out: sun height implied">i</button></h2>
           <table id="city-table" class="data">
             <thead>
@@ -764,7 +768,7 @@
           </table>
         </section>
 
-        <section id="distances" class="sky-only">
+        <section data-about="travel" id="distances" class="sky-only">
           <h2>Distances and flight times <button type="button" class="info" data-info="sky.distance" aria-label="How this is worked out: Distances and flight times">i</button></h2>
           <div class="row route-pick">
             <select id="route-from" aria-label="From"></select>

@@ -38,6 +38,13 @@ export default {
       sailing: false,
     });
   },
+  /** The point in one line for each model. */
+  point(hz, { deg }) {
+    return {
+      globe: [`From up here the horizon is <b>${deg(hz.dipDeg, 2)}</b> below eye level`],
+      flat: ['The horizon is <b>at</b> eye level, however high you go'],
+    };
+  },
   body(hz, { deg, fmtH, fmtD }) {
     const rows = HEIGHTS.map(
       ([name, m]) => `<tr><td>${name}, ${fmtH(m)}</td><td>${deg(dipDeg(m, hz.k), 2)}</td>

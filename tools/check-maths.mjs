@@ -748,6 +748,19 @@ check(`the ${ARGUMENTS.filter((a) => a.controls?.length).length} arguments with 
     controlFaults({ id: 'x', controls: [{ id: 'a', label: 'A', min: 0, max: 10, step: 3, value: 5 }] }).length === 1 &&
     controlFaults({ id: 'x', controls: [{ id: 'a', label: 'A', min: 0, max: 10, scale: 'log', value: 5 }] }).length === 1);
 }
+// What each argument shows, and its point in one line for each model.
+{
+  const allowed = { views: ['outside', 'sky', 'both'], sun: [true, false], observer: [true, false], tuck: [true, false], drawing: [true, false] };
+  const faults = ARGUMENTS.flatMap((a) => Object.entries(a.show ?? {}).filter(([key, value]) => !allowed[key]?.includes(value)).map(([key]) => `${a.id}: ${key}`));
+  faults.push(...ARGUMENTS.filter((a) => a.show?.drawing && !a.draw).map((a) => `${a.id}: no drawing to show`));
+  faults.push(...ARGUMENTS.filter((a) => typeof a.point !== 'function').map((a) => `${a.id}: no point`));
+  check('every argument says what it shows in words the app knows, and has its point in one line', faults.length === 0, faults.join('; '));
+  const words = { km: (n) => `${Math.round(n)} km`, kmh: (n) => `${Math.round(n)} km/h`, SOUND_KMH: 1060 };
+  const flights = ARGUMENTS.find((a) => a.id === 'flights');
+  const marks = (route) => { const p = flights.point({ route }, words); return [p.globe[1], p.flat[1]].join(); };
+  check('southern flights: Sydney to Santiago fits the globe and not the flat map', marks({ ...sydScl, hours: 13.5 }) === 'true,false');
+  check('southern flights: nothing is marked right or wrong for a route with no timetable', marks({ ...lonCpt, hours: null }) === ',');
+}
 // An argument's own picture has to draw, at any size, at both ends of each slider and with each choice of each list, without failing.
 {
   // Something that accepts every drawing call and keeps no picture.
